@@ -1,0 +1,54 @@
+{
+  "title": "ToolGate — MCP Firewall Overview",
+  "uid": "toolgate-overview",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "5s",
+  "panels": [
+    {
+      "id": 1,
+      "type": "timeseries",
+      "title": "MCP Requests by Outcome (req/s)",
+      "gridPos": { "x": 0, "y": 0, "w": 12, "h": 8 },
+      "targets": [
+        { "expr": "sum by (outcome) (rate(toolgate_requests_total[1m]))", "legendFormat": "{{outcome}}" }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "timeseries",
+      "title": "Proxy Overhead p95 by Stage (ms)",
+      "gridPos": { "x": 12, "y": 0, "w": 12, "h": 8 },
+      "targets": [
+        { "expr": "1000 * histogram_quantile(0.95, sum by (le, stage) (rate(toolgate_proxy_overhead_seconds_bucket[1m])))", "legendFormat": "{{stage}} p95" }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Policy Decisions",
+      "gridPos": { "x": 0, "y": 8, "w": 8, "h": 6 },
+      "targets": [
+        { "expr": "sum by (effect) (toolgate_policy_decisions_total)", "legendFormat": "{{effect}}" }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "Sanitizer Redactions",
+      "gridPos": { "x": 8, "y": 8, "w": 8, "h": 6 },
+      "targets": [
+        { "expr": "sum by (category) (toolgate_sanitizer_redactions_total)", "legendFormat": "{{category}}" }
+      ]
+    },
+    {
+      "id": 5,
+      "type": "stat",
+      "title": "Manifest Drift Alerts",
+      "gridPos": { "x": 16, "y": 8, "w": 8, "h": 6 },
+      "targets": [
+        { "expr": "sum(toolgate_manifest_drift_total)", "legendFormat": "drift_events" }
+      ]
+    }
+  ]
+}

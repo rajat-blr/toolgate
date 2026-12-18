@@ -1,0 +1,10 @@
+apiVersion: 1
+providers:
+  - name: ToolGate
+    orgId: 1
+    folder: ToolGate
+    type: file
+    disableDeletion: false
+    editable: true
+    options:
+      path: /var/lib/grafana/dashboards

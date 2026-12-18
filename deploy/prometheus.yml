@@ -1,0 +1,11 @@
+global:
+  scrape_interval: 5s
+  evaluation_interval: 5s
+
+scrape_configs:
+  - job_name: toolgate-proxy
+    static_configs:
+      - targets: ["host.docker.internal:8080"]
+  - job_name: toolgate-controlplane
+    static_configs:
+      - targets: ["host.docker.internal:8081"]
