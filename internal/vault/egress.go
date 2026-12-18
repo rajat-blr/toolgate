@@ -111,13 +111,19 @@ func (g *EgressGuard) HTTPClient() *http.Client {
 		KeepAlive: 30 * time.Second,
 	}
 	transport := &http.Transport{
-		MaxIdleConns:        100,
-		MaxIdleConnsPerHost: 25,
+		MaxIdleConns:        512,
+		MaxIdleConnsPerHost: 256,
 		IdleConnTimeout:     60 * time.Second,
 		DialContext: func(ctx context.Context, network, addr string) (net.Conn, error) {
 			host, port, err := net.SplitHostPort(addr)
 			if err != nil {
 				return nil, err
+			}
+			if ip, err := netip.ParseAddr(host); err == nil {
+				if err := g.checkIP(ip); err != nil {
+					return nil, err
+				}
+				return dialer.DialContext(ctx, network, net.JoinHostPort(ip.Unmap().String(), port))
 			}
 			ips, err := net.DefaultResolver.LookupIPAddr(ctx, host)
 			if err != nil {

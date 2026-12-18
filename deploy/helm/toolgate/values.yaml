@@ -1,0 +1,41 @@
+replicaCount: 2
+
+image:
+  repository: toolgate
+  tag: "0.1.0"
+  pullPolicy: IfNotPresent
+
+service:
+  proxyPort: 8080
+  controlPlanePort: 8081
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 128Mi
+  limits:
+    cpu: 500m
+    memory: 512Mi
+
+autoscaling:
+  enabled: true
+  minReplicas: 2
+  maxReplicas: 10
+  targetCPUUtilizationPercentage: 70
+
+env:
+  allowLoopback: "false"
+  seedDemo: "false"
+
+secrets:
+  databaseUrl: "postgres://toolgate_app:toolgate_app_dev@postgres:5432/toolgate?sslmode=disable"
+  redisAddr: "redis:6379"
+  jwtSecret: "change-me-in-production-32-bytes"
+  masterKek: "change-me-master-kek-32-bytes-prod"
+
+networkPolicy:
+  enabled: true
+  postgresNamespace: default
+  redisNamespace: default
+  allowedMCPNamespaces:
+    - mcp-servers

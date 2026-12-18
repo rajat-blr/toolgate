@@ -1,0 +1,30 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .Release.Name }}-toolgate
+  labels:
+    app.kubernetes.io/name: toolgate
+    app.kubernetes.io/instance: {{ .Release.Name }}
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: toolgate
+    app.kubernetes.io/instance: {{ .Release.Name }}
+  ports:
+    - name: proxy
+      port: {{ .Values.service.proxyPort }}
+      targetPort: proxy
+    - name: controlplane
+      port: {{ .Values.service.controlPlanePort }}
+      targetPort: controlplane
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: {{ .Release.Name }}-toolgate-secrets
+type: Opaque
+stringData:
+  database_url: {{ .Values.secrets.databaseUrl | quote }}
+  redis_addr: {{ .Values.secrets.redisAddr | quote }}
+  jwt_secret: {{ .Values.secrets.jwtSecret | quote }}
+  master_kek: {{ .Values.secrets.masterKek | quote }}

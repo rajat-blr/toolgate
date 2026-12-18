@@ -1,0 +1,88 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Release.Name }}-toolgate
+  labels:
+    app.kubernetes.io/name: toolgate
+    app.kubernetes.io/instance: {{ .Release.Name }}
+spec:
+  replicas: {{ .Values.replicaCount }}
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: toolgate
+      app.kubernetes.io/instance: {{ .Release.Name }}
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: toolgate
+        app.kubernetes.io/instance: {{ .Release.Name }}
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "{{ .Values.service.proxyPort }}"
+        prometheus.io/path: "/metrics"
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        fsGroup: 65532
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: proxy
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          ports:
+            - name: proxy
+              containerPort: {{ .Values.service.proxyPort }}
+            - name: controlplane
+              containerPort: {{ .Values.service.controlPlanePort }}
+          env:
+            - name: TOOLGATE_PROXY_ADDR
+              value: ":{{ .Values.service.proxyPort }}"
+            - name: TOOLGATE_CONTROL_ADDR
+              value: ":{{ .Values.service.controlPlanePort }}"
+            - name: TOOLGATE_ALLOW_LOOPBACK
+              value: {{ .Values.env.allowLoopback | quote }}
+            - name: TOOLGATE_SEED_DEMO
+              value: {{ .Values.env.seedDemo | quote }}
+            - name: TOOLGATE_DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Release.Name }}-toolgate-secrets
+                  key: database_url
+            - name: TOOLGATE_REDIS_ADDR
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Release.Name }}-toolgate-secrets
+                  key: redis_addr
+            - name: TOOLGATE_JWT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Release.Name }}-toolgate-secrets
+                  key: jwt_secret
+            - name: TOOLGATE_MASTER_KEK
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Release.Name }}-toolgate-secrets
+                  key: master_kek
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: proxy
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: proxy
+            initialDelaySeconds: 3
+            periodSeconds: 5
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
